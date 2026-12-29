@@ -1,0 +1,62 @@
+﻿[
+    {
+        "name":  "opencv-5.1.0",
+        "repository":  "https://github.com/opencv/opencv",
+        "commit":  null,
+        "commit_status":  "archive without git metadata; not verified",
+        "license":  "Apache-2.0",
+        "license_sha256":  "CFC7749B96F63BD31C3C42B5C471BF756814053E847C10F3EB003417BC523D30",
+        "local_path":  "D:\\yadak\\pic test\\OCR\\opencv-5.1.0",
+        "usage":  "runtime 4.10.0.84; source 5.1.0 not built"
+    },
+    {
+        "name":  "PaddleOCR-main",
+        "repository":  "https://github.com/PaddlePaddle/PaddleOCR",
+        "commit":  null,
+        "commit_status":  "archive without git metadata; not verified",
+        "license":  "Apache-2.0",
+        "license_sha256":  "3840C5C0C61C294264D2DD77B8777BE6DDD90121EF4E0E64ABCD22EDEA581D6E",
+        "local_path":  "D:\\yadak\\pic test\\OCR\\PaddleOCR-main\\PaddleOCR-main",
+        "usage":  "runtime 3.8.0 with local models"
+    },
+    {
+        "name":  "EasyOCR-1.7.2",
+        "repository":  "https://github.com/JaidedAI/EasyOCR",
+        "commit":  null,
+        "commit_status":  "archive without git metadata; not verified",
+        "license":  "Apache-2.0",
+        "license_sha256":  "C71D239DF91726FC519C6EB72D318EC65820627232B2F796219E87DCF35D0AB4",
+        "local_path":  "D:\\yadak\\pic test\\OCR\\EasyOCR-1.7.2\\EasyOCR-1.7.2",
+        "usage":  "reference only; runtime absent"
+    },
+    {
+        "name":  "table-transformer-main",
+        "repository":  "https://github.com/microsoft/table-transformer",
+        "commit":  null,
+        "commit_status":  "archive without git metadata; not verified",
+        "license":  "MIT",
+        "license_sha256":  "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383",
+        "local_path":  "D:\\yadak\\pic test\\OCR\\table-transformer-main",
+        "usage":  "reference only; runtime absent"
+    },
+    {
+        "name":  "scantailor-advanced-master",
+        "repository":  "https://github.com/4lex4/scantailor-advanced",
+        "commit":  null,
+        "commit_status":  "archive without git metadata; not verified",
+        "license":  "GPL-3.0",
+        "license_sha256":  "8CEB4B9EE5ADEDDE47B31E975C1D90C73AD27B6B165A1DCD80C7C545EB65B903",
+        "local_path":  "D:\\yadak\\pic test\\OCR\\scantailor-advanced-master",
+        "usage":  "reference only"
+    },
+    {
+        "name":  "paperless-ngx-dev",
+        "repository":  "https://github.com/paperless-ngx/paperless-ngx",
+        "commit":  null,
+        "commit_status":  "archive without git metadata; not verified",
+        "license":  "GPL-3.0",
+        "license_sha256":  "D62F065830AA3739CC031156B9690805C7B2E811B4A178C8B4ACD8725D561C94",
+        "local_path":  "D:\\yadak\\pic test\\OCR\\paperless-ngx-dev\\paperless-ngx-dev",
+        "usage":  "outside pipeline"
+    }
+]

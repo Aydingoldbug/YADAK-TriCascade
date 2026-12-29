@@ -1,0 +1,80 @@
+﻿{
+    "cases":  [
+                  {
+                      "id":  "case01",
+                      "image":  "fixtures/case01.png",
+                      "pipeline":  "curved_case",
+                      "baseline":  "phase3-case01-accepted",
+                      "expected_status":  [
+                                              "RECTIFIED_VISUAL_VALID"
+                                          ]
+                  },
+                  {
+                      "id":  "case02",
+                      "image":  "fixtures/case02.png",
+                      "pipeline":  "curved_case",
+                      "baseline":  "phase3-case02-accepted",
+                      "expected_status":  [
+                                              "RECTIFIED_VISUAL_VALID"
+                                          ]
+                  },
+                  {
+                      "id":  "case03",
+                      "image":  "fixtures/case03.png",
+                      "pipeline":  "full_frame_case",
+                      "baseline":  "phase3-case03-retention",
+                      "expected_status":  [
+                                              "ROLL_ALIGNED_VISUAL_VALID"
+                                          ]
+                  },
+                  {
+                      "id":  "case04",
+                      "image":  "fixtures/case04.png",
+                      "pipeline":  "page_boundary_case",
+                      "baseline":  "phase3-case04-final",
+                      "expected_status":  [
+                                              "RECTIFIED_VISUAL_VALID"
+                                          ]
+                  },
+                  {
+                      "id":  "case05",
+                      "image":  "fixtures/case05.png",
+                      "pipeline":  "screen_document_case",
+                      "baseline":  "phase3-case05-final",
+                      "expected_status":  [
+                                              "ROLL_ALIGNED_VISUAL_VALID"
+                                          ]
+                  },
+                  {
+                      "id":  "case06",
+                      "image":  "fixtures/case06.png",
+                      "pipeline":  "screen_axis_case",
+                      "baseline":  "phase3-case06-final",
+                      "expected_status":  [
+                                              "RECTIFIED_VISUAL_VALID"
+                                          ],
+                      "require_loocv":  true
+                  },
+                  {
+                      "id":  "negative_control",
+                      "image":  "fixtures/negative_control.png",
+                      "pipeline":  "cascade",
+                      "baseline":  "phase3-case01-regression-negative",
+                      "expected_status":  [
+                                              "METRIC_UNOBSERVABLE",
+                                              "UNPROCESSABLE"
+                                          ],
+                      "negative":  true
+                  },
+                  {
+                      "id":  "synthetic_table",
+                      "image":  "phase2-fixture/perspective.png",
+                      "pipeline":  "cascade",
+                      "baseline":  "phase3-case01-regression-metric",
+                      "expected_status":  [
+                                              "METRIC_RECTIFIED"
+                                          ],
+                      "ground_truth":  "phase2-fixture/ground_truth.json"
+                  }
+              ]
+}

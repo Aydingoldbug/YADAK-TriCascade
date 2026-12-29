@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "YADAK normalized regression report",
+  "type": "object",
+  "required": ["status", "source_sha256", "geometry_mode", "safety", "final_metrics", "fragile_flags", "license_manifest"],
+  "properties": {
+    "status": {"type":"string"},
+    "source_sha256": {"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "seed":{"type":"integer","default":42},
+    "geometry_mode":{"enum":["HOMOGRAPHY","POLY_AXIS_HV","POLY_AXIS_H","FOLD_MESH","FOLD_MESH_6F","BORDERLESS_RIGID_ROLL","SCREEN_DOCUMENT_VIEW_RIGID_ROLL","REJECT"]},
+    "license_manifest":{"type":"string"},
+    "safety":{"type":"object","properties":{
+      "passed":{"type":"boolean"},
+      "reference_space":{"type":"string"},
+      "min_ink_margin_px":{"type":"number"},
+      "margin_threshold_px":{"const":12},
+      "min_safety_margin_px":{"type":"number","description":"Legacy alias"},
+      "ink_coverage_retained":{"type":"number","minimum":0,"maximum":1},
+      "crop_percent":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"}}},
+      "clipped_components_count":{"type":"integer","minimum":0},
+      "dropped_components_count":{"type":"integer","minimum":0}
+    }},
+    "metrics_validation":{"type":"object","properties":{
+      "corner_fit_reprojection_error":{"type":["number","null"],"description":"Algebraic fit only, not independent physical verification"},
+      "heldout_edge_p90_px":{"type":["number","null"]},
+      "known_aspect_relative_error":{"type":["number","null"]}
+    }},
+    "final_metrics":{"type":"object","properties":{
+      "horizontal_count":{"type":["integer","null"]},"vertical_count":{"type":["integer","null"]},
+      "horizontal_angle_median":{"type":["number","null"]},"vertical_angle_median":{"type":["number","null"]},
+      "horizontal_angle_std":{"type":["number","null"]},"vertical_angle_std":{"type":["number","null"]},
+      "horizontal_spacing_difference_ratio":{"type":["number","null"]},
+      "source_laplacian_variance":{"type":["number","null"]},"post_warp_laplacian_variance":{"type":["number","null"]},
+      "sharpness_roi_ratio":{"type":["number","null"]},"aspect_ratio":{"type":["number","null"]},
+      "ocr_confidence":{"type":["number","null"]},"valid_word_count":{"type":["integer","null"]},"text_coverage":{"type":["number","null"]}
+    }},
+    "fragile_flags":{"type":"array","items":{"type":"object",
+      "required":["metric_name","measured","threshold","direction","distance_pct","passing"],
+      "properties":{"metric_name":{"type":"string"},"measured":{"type":"number"},"threshold":{"type":"number"},
+        "direction":{"enum":["max","min"]},"distance_pct":{"type":"number","minimum":0,"maximum":5,"description":"abs(measured-threshold)/abs(threshold)*100"},
+        "passing":{"type":"boolean"}}
+    }}
+  },
+  "allOf":[{"if":{"properties":{"status":{"enum":["RECTIFIED_VISUAL_VALID","ROLL_ALIGNED_VISUAL_VALID","METRIC_RECTIFIED"]}}},"then":{"properties":{"safety":{"required":["passed","min_ink_margin_px","margin_threshold_px","ink_coverage_retained","crop_percent","clipped_components_count","dropped_components_count"],"properties":{"passed":{"const":true},"min_ink_margin_px":{"minimum":12},"ink_coverage_retained":{"minimum":0.995},"clipped_components_count":{"const":0},"dropped_components_count":{"const":0}}}}}}]
+}
