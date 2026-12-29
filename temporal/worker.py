@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import sys
 from pathlib import Path
 
 from temporalio import activity
@@ -10,7 +11,7 @@ from temporalio.worker import Worker
 from workflow import DocumentWorkflow, TASK_QUEUE
 
 ROOT = Path(__file__).resolve().parent.parent
-APP_PYTHON = Path(os.getenv("YADAK_APP_PYTHON", r"D:\nextgo\PaddleOCR-test\.venv\Scripts\python.exe"))
+APP_PYTHON = Path(os.getenv("YADAK_APP_PYTHON", sys.executable))
 
 
 @activity.defn

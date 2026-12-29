@@ -61,6 +61,7 @@ safetensors==0.8.0
 setuptools==84.2.1
 shapely==2.2.0
 six==1.17.0
+temporalio==1.38.0
 tqdm==4.70.2
 truststore==0.10.5
 typing-inspection==0.4.5

@@ -17,8 +17,7 @@ from metric_calibration import calibrate, render_metric
 from visual_rectification import text_segments, row_metrics, fit_candidates, render_full, map_segments
 
 ROOT = Path(__file__).resolve().parent
-TOOLS = Path(r"D:\yadak\pic test\OCR")
-OCR_ENV = ROOT if (ROOT / "models").is_dir() else Path(r"D:\nextgo\PaddleOCR-test")
+OCR_ENV = Path(os.environ.get("YADAK_OCR_ENV", ROOT))
 cv2.setRNGSeed(42)
 cv2.setNumThreads(1)
 
@@ -365,7 +364,7 @@ def process(source, output, strict_metric=False, experience_path=None, ocr=None,
                 angle = sum(metrics.get(name+"_angle_median") or 0 for name in ("horizontal","vertical"))
                 reward = .4*(1-min(angle/90,1))+.2*metrics["rectangularity"]+.25*metrics["ocr_confidence"]+.15*min(metrics["laplacian_variance"]/500,1)
                 entry |= {"metrics": metrics, "reward": reward, "rejection_reasons": {"engine_1": edge_fail, "engine_2": text_fail, "engine_3": line_fail}}
-                if not edge_fail and not line_fail:
+                if not edge_fail and not text_fail and not line_fail:
                     best = (reward, candidate, entry)
                     metric_selected = True
                     rect, crop_safety = page_crop_candidate(original, candidate, matrix, page_quad, ink_mask, original_boxes)

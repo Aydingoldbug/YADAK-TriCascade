@@ -25,7 +25,7 @@ VOLATILE = {"timestamp", "duration_ms", "elapsed_ms", "started_at", "finished_at
 
 
 def read(path):
-    return json.loads(path.read_text(encoding="utf-8"))
+    return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
 def write(path, value):
