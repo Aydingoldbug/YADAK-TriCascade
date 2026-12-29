@@ -24,5 +24,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--route", default="auto", choices=("auto", "fold_mesh_case", "page_boundary_case", "curved_case", "screen_document_case", "screen_axis_case", "full_frame_case", "cascade"))
+    parser.add_argument("--route", default="auto", choices=("auto", "fold_mesh_case", "page_boundary_case", "boundary_mesh_case", "curved_case", "screen_document_case", "screen_axis_case", "full_frame_case", "cascade"))
     asyncio.run(main(parser.parse_args()))

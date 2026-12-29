@@ -14,7 +14,7 @@ internal sealed class DesktopApp : Form
     private string source, result;
     private Process worker;
     private readonly string python = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "runtime", "python.exe");
-    private readonly string[] routeKeys = { "fold_mesh_case", "auto", "page_boundary_case", "curved_case", "screen_document_case", "screen_axis_case", "full_frame_case", "cascade" };
+    private readonly string[] routeKeys = { "fold_mesh_case", "auto", "page_boundary_case", "boundary_mesh_case", "curved_case", "screen_document_case", "screen_axis_case", "full_frame_case", "cascade" };
 
     [STAThread]
     private static void Main(string[] args)

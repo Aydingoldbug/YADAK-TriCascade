@@ -8,7 +8,7 @@ import shutil
 
 from PIL import Image, ImageOps
 
-ROUTES = ("fold_mesh_case", "page_boundary_case", "curved_case", "screen_document_case", "screen_axis_case", "full_frame_case", "cascade")
+ROUTES = ("fold_mesh_case", "page_boundary_case", "boundary_mesh_case", "curved_case", "screen_document_case", "screen_axis_case", "full_frame_case", "cascade")
 ACCEPTED = {"RECTIFIED_VISUAL_VALID", "ROLL_ALIGNED_VISUAL_VALID", "METRIC_RECTIFIED"}
 
 
