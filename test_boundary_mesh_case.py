@@ -21,8 +21,13 @@ class BoundaryMeshCaseTests(unittest.TestCase):
         self.assertTrue(np.all(result <= cv2.dilate(image, kernel)))
 
     def test_execute_when_source_is_available(self):
-        source = Path(__file__).resolve().parents[2] / "pic test" / "6.jpg"
-        if not source.is_file():
+        root = Path(__file__).resolve().parent
+        candidates = [
+            root / "pic test" / "6.jpg",
+            root.parents[1] / "pic test" / "6.jpg",
+        ]
+        source = next((path for path in candidates if path.is_file()), None)
+        if source is None:
             self.skipTest("source image is not available")
         with tempfile.TemporaryDirectory() as temp_dir:
             output = Path(temp_dir) / "output"
