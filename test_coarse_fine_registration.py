@@ -4,7 +4,8 @@ import cv2
 import numpy as np
 
 from coarse_fine_registration import (
-    aligned_distortion, jacobian_audit, local_distortion, ms_ssim, register, ssim)
+    _ecc_polish, _gray, _warp, aligned_distortion, jacobian_audit, local_distortion, ms_ssim,
+    register, ssim)
 
 
 WORDS = ("document dewarping register flatten coarse fine page text line stable corner "
@@ -108,7 +109,7 @@ class CoarseFineRegistrationTests(unittest.TestCase):
         identity_ad = metrics["input"]["aligned_distortion_px"]
         coarse_ad = metrics["coarse"]["aligned_distortion_px"]
         self.assertIn(result["report"]["coarse"]["method"],
-                      ("sift_homography_ransac+ecc_polish", "ecc_affine_fallback"))
+                      ("sift_homography_ransac+ecc_polish", "sift_homography_ransac", "ecc_affine_fallback"))
         self.assertLess(coarse_ad, 0.7 * identity_ad)
         self.assertTrue(result["report"]["fine"]["accepted"])
         fine_ad = metrics["fine"]["aligned_distortion_px"]
@@ -117,6 +118,22 @@ class CoarseFineRegistrationTests(unittest.TestCase):
         self.assertLess(metrics["fine"]["local_distortion_ratio"], metrics["coarse"]["local_distortion_ratio"])
         self.assertGreaterEqual(metrics["fine"]["ssim"], metrics["input"]["ssim"])
         self.assertEqual(result["report"]["selected_stage"], "fine")
+
+    def test_ecc_polish_handles_different_image_sizes(self):
+        reference = synthetic_page()
+        warped = cv2.resize(reference, None, fx=0.8, fy=0.8, interpolation=cv2.INTER_AREA)
+        self.assertNotEqual(warped.shape, reference.shape)
+        initial = np.diag([reference.shape[1] / float(warped.shape[1]),
+                           reference.shape[0] / float(warped.shape[0]), 1.0])
+        initial[0, 2] = 2.5
+        initial[1, 2] = -1.5
+        size = (reference.shape[1], reference.shape[0])
+        base = _warp(_gray(warped), initial, size)
+        polished, info = _ecc_polish(_gray(warped), _gray(reference), initial)
+        self.assertEqual(info["ecc"], "converged")
+        improved = _warp(_gray(warped), polished, size)
+        self.assertGreater(ssim(improved, reference), ssim(base, reference))
+        self.assertGreater(ssim(improved, reference), 0.8)
 
 
 if __name__ == "__main__":

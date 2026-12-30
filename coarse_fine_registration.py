@@ -26,7 +26,17 @@ CONDITION_MAX = 5.0
 
 
 def _gray(image):
-    return image if image.ndim == 2 else cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    if image.ndim == 2:
+        return image
+    if image.shape[2] == 4:
+        return cv2.cvtColor(image, cv2.COLOR_BGRA2GRAY)
+    return cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+
+
+def _scale_homography(matrix, scale):
+    """Convert a matrix between two image frames when both frames are scaled by ``scale``."""
+    scale_matrix = np.diag([scale, scale, 1.0])
+    return scale_matrix @ matrix @ np.linalg.inv(scale_matrix)
 
 
 def _warp(image, matrix, size, border=255, nearest=False):
@@ -35,12 +45,16 @@ def _warp(image, matrix, size, border=255, nearest=False):
 
 
 def _ecc_affine(warped_gray, reference_gray):
-    """Fallback coarse alignment when feature matching is not available."""
-    if warped_gray.shape != reference_gray.shape:
-        return np.eye(3, dtype=np.float64), dict(method="identity_fallback", ecc="skipped_size_mismatch")
+    """Fallback coarse alignment when feature matching is not available.
+
+    If the images have different sizes, the warped image is resized to the
+    reference size first, and the resize scale is folded into the result.
+    """
     height, width = reference_gray.shape[:2]
+    warped_height, warped_width = warped_gray.shape[:2]
+    resized = cv2.resize(warped_gray, (width, height), interpolation=cv2.INTER_AREA)
     scale = min(1.0, 640.0 / float(max(height, width)))
-    first = cv2.resize(warped_gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) if scale < 1.0 else warped_gray
+    first = cv2.resize(resized, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) if scale < 1.0 else resized
     second = cv2.resize(reference_gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) if scale < 1.0 else reference_gray
     first = cv2.GaussianBlur(first, (0, 0), 1.2)
     second = cv2.GaussianBlur(second, (0, 0), 1.2)
@@ -50,36 +64,105 @@ def _ecc_affine(warped_gray, reference_gray):
         _, warp = cv2.findTransformECC(second, first, warp, cv2.MOTION_AFFINE, criteria, None, 5)
     except cv2.error:
         return np.eye(3, dtype=np.float64), dict(method="identity_fallback", ecc="failed")
-    # ECC maps reference (template) coordinates to warped (input) coordinates.
+    # ECC maps reference (template) coordinates to resized-warped (input) coordinates.
     forward = np.vstack((warp.astype(np.float64), [0.0, 0.0, 1.0]))
+    if scale < 1.0:
+        forward = _scale_homography(forward, 1.0 / scale)
+    resize_scale = np.diag([warped_width / float(width), warped_height / float(height), 1.0])
+    forward = resize_scale @ forward
     return np.linalg.inv(forward), dict(method="ecc_affine_fallback", ecc="converged")
 
 
+def _gradient_magnitude(gray):
+    """Normalised Sobel magnitude: text edges are stronger than flat paper and desk."""
+    gray = gray.astype(np.float32)
+    gradient_x = cv2.Sobel(gray, cv2.CV_32F, 1, 0)
+    gradient_y = cv2.Sobel(gray, cv2.CV_32F, 0, 1)
+    magnitude = cv2.magnitude(gradient_x, gradient_y)
+    return cv2.normalize(magnitude, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+
+
+def _ink_iou(first, second):
+    """Overlap (intersection over union) of dark ink masks, found by Otsu threshold."""
+    masks = []
+    for image in (first, second):
+        _, binary = cv2.threshold(image, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+        masks.append(binary > 0)
+    union = int((masks[0] | masks[1]).sum())
+    if union == 0:
+        return 0.0
+    return float((masks[0] & masks[1]).sum()) / float(union)
+
+
+def _coarse_quality(aligned, reference_gray):
+    """Combine image similarity and text-ink overlap into one coarse-quality score."""
+    similarity = float(np.mean(_ssim_components(aligned, reference_gray)[2]))
+    ink = _ink_iou(aligned, reference_gray)
+    # Text-ink overlap gets double weight: sharp text is the goal of document alignment.
+    return similarity + 2.0 * ink, similarity, ink
+
+
 def _ecc_polish(warped_gray, reference_gray, matrix):
-    """Polish a coarse matrix with ECC homography (bounded, identity-initialized fallback)."""
-    if warped_gray.shape != reference_gray.shape:
-        return matrix, dict(ecc="skipped_size_mismatch")
+    """Polish a coarse matrix with ECC and keep it only when the match improves.
+
+    The warped image is first mapped into the reference frame with ``matrix``,
+    so the polish also works when the two images have different sizes. ECC then
+    estimates a small residual transform in the reference frame, for both the
+    plain image and its gradient magnitude, with a homography and an affine fit.
+    A candidate must improve the ink-overlap plus SSIM score of the input; the
+    best candidate replaces ``matrix``, otherwise ``matrix`` is returned.
+    """
     height, width = reference_gray.shape[:2]
+    aligned = _warp(warped_gray, matrix, (width, height), border=255)
     scale = min(1.0, 640.0 / float(max(height, width)))
-    first = cv2.resize(warped_gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) if scale < 1.0 else warped_gray
+    first = cv2.resize(aligned, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) if scale < 1.0 else aligned
     second = cv2.resize(reference_gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) if scale < 1.0 else reference_gray
     first = cv2.GaussianBlur(first, (0, 0), 1.2)
     second = cv2.GaussianBlur(second, (0, 0), 1.2)
-    try:
-        inverse = np.linalg.inv(matrix)
-    except np.linalg.LinAlgError:
-        return matrix, dict(ecc="singular_initial_matrix")
-    warp = np.eye(3, dtype=np.float32)
-    warp[:2, :] = inverse[:2, :]
+    image_sets = (("gray", first, second),
+                  ("grad", _gradient_magnitude(first), _gradient_magnitude(second)))
+    base_score, base_ssim, base_ink = _coarse_quality(aligned, reference_gray)
+    best_matrix = matrix
+    best_score = base_score
+    best_ink = base_ink
+    best_mode = None
+    best_ssim = base_ssim
     criteria = (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 200, 1e-6)
-    try:
-        _, warp = cv2.findTransformECC(second, first, warp, cv2.MOTION_HOMOGRAPHY, criteria, None, 5)
-    except cv2.error:
-        return matrix, dict(ecc="failed")
-    polished = np.linalg.inv(warp.astype(np.float64))
-    if not np.isfinite(polished).all() or np.linalg.det(polished) <= 0 or np.linalg.cond(polished) > 1e6:
-        return matrix, dict(ecc="rejected")
-    return polished, dict(ecc="converged")
+    attempts = (("homography", cv2.MOTION_HOMOGRAPHY, np.eye(3, dtype=np.float32)),
+                ("affine", cv2.MOTION_AFFINE, np.eye(2, 3, dtype=np.float32)))
+    for prep_name, prep_first, prep_second in image_sets:
+        for mode, motion, initial in attempts:
+            warp = initial.copy()
+            try:
+                _, warp = cv2.findTransformECC(prep_second, prep_first, warp, motion, criteria, None, 5)
+            except cv2.error:
+                continue
+            residual = warp.astype(np.float64)
+            if residual.shape[0] == 2:
+                residual = np.vstack((residual, [0.0, 0.0, 1.0]))
+            if scale < 1.0:
+                residual = _scale_homography(residual, 1.0 / scale)
+            if not np.isfinite(residual).all() or np.linalg.det(residual) <= 0 or np.linalg.cond(residual) > 1e6:
+                continue
+            try:
+                polished = np.linalg.inv(residual) @ matrix
+            except np.linalg.LinAlgError:
+                continue
+            if not np.isfinite(polished).all() or np.linalg.det(polished) <= 0 or np.linalg.cond(polished) > 1e6:
+                continue
+            candidate = _warp(warped_gray, polished, (width, height), border=255)
+            score, similarity, ink = _coarse_quality(candidate, reference_gray)
+            # Accept only when the combined score improves and the global similarity
+            # does not collapse; keep the candidate with the best combined score.
+            if score > best_score + 1e-4 and similarity >= base_ssim - 0.05:
+                best_matrix, best_score, best_ink = polished, score, ink
+                best_mode, best_ssim = f"{prep_name}_{mode}", similarity
+    if best_mode is None:
+        return matrix, dict(ecc="rejected_no_gain", ecc_base_ssim=base_ssim,
+                            ecc_base_ink_iou=base_ink)
+    return best_matrix, dict(ecc="converged", ecc_mode=best_mode, ecc_base_ssim=base_ssim,
+                             ecc_base_ink_iou=base_ink, ecc_polish_ssim=best_ssim,
+                             ecc_polish_ink_iou=best_ink)
 
 
 def coarse_homography(warped, reference, max_features=6000, ratio=0.75, ransac_px=3.0):
