@@ -4,8 +4,8 @@ import cv2
 import numpy as np
 
 from coarse_fine_registration import (
-    _ecc_polish, _gray, _warp, aligned_distortion, jacobian_audit, local_distortion, ms_ssim,
-    register, ssim)
+    _document_mask, _ecc_polish, _gray, _warp, aligned_distortion, jacobian_audit, local_distortion,
+    ms_ssim, register, ssim)
 
 
 WORDS = ("document dewarping register flatten coarse fine page text line stable corner "
@@ -118,6 +118,36 @@ class CoarseFineRegistrationTests(unittest.TestCase):
         self.assertLess(metrics["fine"]["local_distortion_ratio"], metrics["coarse"]["local_distortion_ratio"])
         self.assertGreaterEqual(metrics["fine"]["ssim"], metrics["input"]["ssim"])
         self.assertEqual(result["report"]["selected_stage"], "fine")
+        coarse_metrics = result["report"]["metrics"]["coarse"]
+        for key in ("full", "document_roi", "ink_roi", "document_mask_overlap"):
+            self.assertIn(key, coarse_metrics)
+        self.assertIsNotNone(coarse_metrics["document_roi"]["ssim"])
+        self.assertIsNotNone(coarse_metrics["document_roi"]["ms_ssim"])
+        self.assertIsNotNone(coarse_metrics["ink_roi"]["ssim"])
+        self.assertIn("diagnostics", result["report"])
+        self.assertIn("border_background", result["report"]["diagnostics"])
+        self.assertIn(result["report"]["output_mode"], ("REGISTERED_CROPPED", "DIAGNOSTIC_NO_CROP"))
+        self.assertEqual(result["report"]["metrics_region"], "document_roi")
+        self.assertIn("passed", result["report"]["crop_attempt"])
+        self.assertEqual(result["report"]["fine"]["flow"]["reference_space"], "reference_grid_post_coarse")
+
+    def test_document_mask_separates_paper_from_desk_and_white_frame(self):
+        page = np.full((160, 120, 3), 248, np.uint8)
+        cv2.putText(page, "page", (12, 90), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (20, 20, 20), 2, cv2.LINE_AA)
+        desk = np.full((240, 220, 3), (60, 110, 170), np.uint8)
+        desk[40:200, 50:170] = page
+        mask, info = _document_mask(desk)
+        self.assertEqual(info["method"], "chroma_paper_mask")
+        self.assertTrue(mask[100, 100])
+        self.assertFalse(mask[5, 5])
+        self.assertLess(mask.mean(), 0.6)
+        scan = np.full((220, 200, 3), 255, np.uint8)
+        scan[30:190, 25:175] = 200
+        scan[60:160, 50:150] = page[:100, :100]
+        scan_mask, scan_info = _document_mask(scan)
+        self.assertEqual(scan_info["method"], "content_bbox")
+        self.assertFalse(scan_mask[5, 5])
+        self.assertTrue(scan_mask[100, 100])
 
     def test_ecc_polish_handles_different_image_sizes(self):
         reference = synthetic_page()
